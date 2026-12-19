@@ -7,7 +7,7 @@ const relationships = [
   ["chromatic", "Chromatic isolation", "A selective pull toward the eye."],
 ];
 
-const swatches = (colors, names = [], label = "Colour swatch") => `<div class="swatches" role="list" aria-label="${label}">${colors.map((color, index) => `<span class="swatch" role="listitem" style="--swatch:${color}" title="${names[index] || color}" aria-label="${names[index] || color} (${color})"><b>${color}</b></span>`).join("")}</div>`;
+const swatches = (colors, names = [], label = "Colour swatch") => `<div class="swatches" role="list" aria-label="${label}">${colors.map((color, index) => `<span class="swatch" role="listitem" tabindex="0" data-color="${color}" style="--swatch:${color}" title="${names[index] || color} — click to copy ${color}" aria-label="${names[index] || color} (${color}); click to copy"><b>${color}</b></span>`).join("")}</div>`;
 const renderFilters = () => {
   const hues = [...new Set(state.palettes.map((palette) => palette.hue))].sort();
   $("#filters").innerHTML = ["all", ...hues].map((hue) => `<button class="filter ${state.hue === hue ? "active" : ""}" data-hue="${hue}">${hue === "all" ? "All hues" : hue}</button>`).join("");
@@ -28,6 +28,43 @@ const openPalette = (id) => {
   $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div><a class="source-link" href="${palette.source}" target="_blank" rel="noreferrer">View source plate ↗</a>`;
   $("#palette-dialog").showModal();
 };
+const copySwatch = async (swatch) => {
+  const color = swatch.dataset.color;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(color);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = color;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.append(input);
+      input.select();
+      if (!document.execCommand("copy")) throw new Error("Copy failed");
+      input.remove();
+    }
+    swatch.classList.add("copied");
+    swatch.title = `${color} copied to clipboard`;
+    window.setTimeout(() => {
+      swatch.classList.remove("copied");
+      swatch.title = `${color} — click to copy ${color}`;
+    }, 1200);
+  } catch {
+    swatch.title = `Unable to copy ${color}`;
+  }
+};
+$("#dialog-content").addEventListener("click", (event) => {
+  const swatch = event.target.closest(".swatch[data-color]");
+  if (swatch) copySwatch(swatch);
+});
+$("#dialog-content").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const swatch = event.target.closest(".swatch[data-color]");
+  if (!swatch) return;
+  event.preventDefault();
+  copySwatch(swatch);
+});
 $("#close-dialog").addEventListener("click", () => $("#palette-dialog").close());
 $("#search").addEventListener("input", (event) => { state.query = event.target.value; render(); });
 $("#sort").addEventListener("change", (event) => { state.sort = event.target.value; render(); });
