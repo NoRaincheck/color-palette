@@ -1,0 +1,34 @@
+const $ = (selector) => document.querySelector(selector);
+const state = { palettes: [], hue: "all", query: "", sort: "id" };
+const relationships = [
+  ["complementary", "Complementary", "For protagonists and strong separation."],
+  ["tonal", "Tonal", "Same family, different register."],
+  ["analogous", "Analogous", "Belongs within the surroundings."],
+  ["chromatic", "Chromatic isolation", "A selective pull toward the eye."],
+];
+
+const swatches = (colors, names = [], label = "Colour swatch") => `<div class="swatches" role="list" aria-label="${label}">${colors.map((color, index) => `<span class="swatch" role="listitem" style="--swatch:${color}" title="${names[index] || color}" aria-label="${names[index] || color} (${color})"><b>${color}</b></span>`).join("")}</div>`;
+const renderFilters = () => {
+  const hues = [...new Set(state.palettes.map((palette) => palette.hue))].sort();
+  $("#filters").innerHTML = ["all", ...hues].map((hue) => `<button class="filter ${state.hue === hue ? "active" : ""}" data-hue="${hue}">${hue === "all" ? "All hues" : hue}</button>`).join("");
+  document.querySelectorAll(".filter").forEach((button) => button.addEventListener("click", () => { state.hue = button.dataset.hue; renderFilters(); render(); }));
+};
+const filtered = () => state.palettes.filter((palette) => {
+  const haystack = `${palette.id} ${palette.title} ${palette.hue} ${palette.names.join(" ")} ${palette.moods.join(" ")}`.toLowerCase();
+  return (state.hue === "all" || palette.hue === state.hue) && haystack.includes(state.query.toLowerCase());
+}).sort((a, b) => state.sort === "title" ? a.title.localeCompare(b.title) : state.sort === "count" ? a.count - b.count || a.id - b.id : a.id - b.id);
+const render = () => {
+  const palettes = filtered();
+  $("#result-count").textContent = `${palettes.length} of ${state.palettes.length} plates`;
+  $("#palette-grid").innerHTML = palettes.map((palette) => `<button class="palette-card" data-id="${palette.id}"><div class="plate">${String(palette.id).padStart(3, "0")}</div>${swatches(palette.colors, palette.names, `${palette.title} colour swatch`)}<strong>${palette.title}</strong><small class="palette-meta"><span class="palette-color-swatch" style="--swatch:${palette.colors[0]}" aria-label="Representative colour ${palette.colors[0]}" title="Representative colour ${palette.colors[0]}"></span>${palette.hue} · ${palette.count} colours</small></button>`).join("") || `<p class="empty">No plates match that search. Try a colour name, hue, or plate number.</p>`;
+  document.querySelectorAll(".palette-card").forEach((card) => card.addEventListener("click", () => openPalette(Number(card.dataset.id))));
+};
+const openPalette = (id) => {
+  const palette = state.palettes.find((item) => item.id === id);
+  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div><a class="source-link" href="${palette.source}" target="_blank" rel="noreferrer">View source plate ↗</a>`;
+  $("#palette-dialog").showModal();
+};
+$("#close-dialog").addEventListener("click", () => $("#palette-dialog").close());
+$("#search").addEventListener("input", (event) => { state.query = event.target.value; render(); });
+$("#sort").addEventListener("change", (event) => { state.sort = event.target.value; render(); });
+fetch("assets/palettes.json").then((response) => response.json()).then((data) => { state.palettes = data.palettes; renderFilters(); render(); });

@@ -1,0 +1,19 @@
+[project]
+site_name = "Wada / Foreground"
+site_description = "A cinematic palette explorer built from Sanzo Wada's 1933 combinations."
+site_url = "https://noraincheck.github.io/color-palette/"
+docs_dir = "docs"
+site_dir = "site"
+extra_css = ["assets/styles.css", "assets/swatches.css"]
+
+[project.theme]
+language = "en"
+logo = "assets/mark.svg"
+favicon = "assets/mark.svg"
+
+[[project.nav]]
+Home = "index.md"
+[[project.nav]]
+Method = "method.md"
+[[project.nav]]
+Reference = "reference.md"

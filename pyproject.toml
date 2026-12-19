@@ -1,0 +1,30 @@
+[project]
+name = "color-palette"
+version = "0.1.0"
+description = "A static Sanzo Wada palette explorer for cinematic production design"
+readme = "README.md"
+authors = [
+    { email = "2498638+NoRaincheck@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "coloraide>=4.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.14.0",
+    "ty>=0.0.1a20",
+    "zensical>=0.0.20",
+]
+
+[project.scripts]
+color-palette = "color_palette:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
