@@ -9,20 +9,30 @@ const relationships = [
 ];
 
 const swatches = (colors, names = [], label = "Colour swatch") => `<div class="swatches" role="list" aria-label="${label}">${colors.map((color, index) => `<span class="swatch" role="listitem" tabindex="0" data-color="${color}" style="--swatch:${color}" title="${names[index] || color} — click to copy ${color}" aria-label="${names[index] || color} (${color}); click to copy"><b>${color}</b></span>`).join("")}</div>`;
+const paletteMeta = (palette) => `<small class="palette-meta" aria-label="${palette.count} colours: ${palette.colors.join(", ")}">${palette.colors.map((color, index) => `<span class="palette-color-swatch" role="button" tabindex="0" data-filter-color="${color}" style="--swatch:${color}" title="Filter by ${color}" aria-label="Filter by ${palette.names[index] || color}"></span>`).join("")}<span>${palette.hue} · ${palette.count} colours</span></small>`;
 const renderFilters = () => {
   const hues = [...new Set(state.palettes.map((palette) => palette.hue))].sort();
   $("#filters").innerHTML = ["all", ...hues].map((hue) => `<button class="filter ${state.hue === hue ? "active" : ""}" data-hue="${hue}">${hue === "all" ? "All hues" : hue}</button>`).join("");
   document.querySelectorAll(".filter").forEach((button) => button.addEventListener("click", () => { state.hue = button.dataset.hue; renderFilters(); render(); }));
 };
 const filtered = () => state.palettes.filter((palette) => {
-  const haystack = `${palette.id} ${palette.title} ${palette.hue} ${palette.names.join(" ")} ${palette.moods.join(" ")}`.toLowerCase();
+  const haystack = `${palette.id} ${palette.title} ${palette.hue} ${palette.names.join(" ")} ${palette.colors.join(" ")} ${palette.moods.join(" ")}`.toLowerCase();
   return (state.hue === "all" || palette.hue === state.hue) && haystack.includes(state.query.toLowerCase());
 }).sort((a, b) => state.sort === "title" ? a.title.localeCompare(b.title) : state.sort === "count" ? a.count - b.count || a.id - b.id : a.id - b.id);
 const render = () => {
   const palettes = filtered();
   $("#result-count").textContent = `${palettes.length} of ${state.palettes.length} plates`;
-  $("#palette-grid").innerHTML = palettes.map((palette) => `<button class="palette-card" data-id="${palette.id}"><div class="plate">${String(palette.id).padStart(3, "0")}</div>${swatches(palette.colors, palette.names, `${palette.title} colour swatch`)}<strong>${palette.title}</strong><small class="palette-meta"><span class="palette-color-swatch" style="--swatch:${palette.colors[0]}" aria-label="Representative colour ${palette.colors[0]}" title="Representative colour ${palette.colors[0]}"></span>${palette.hue} · ${palette.count} colours</small></button>`).join("") || `<p class="empty">No plates match that search. Try a colour name, hue, or plate number.</p>`;
+  $("#palette-grid").innerHTML = palettes.map((palette) => `<button class="palette-card" data-id="${palette.id}"><div class="plate">${String(palette.id).padStart(3, "0")}</div>${swatches(palette.colors, palette.names, `${palette.title} colour swatch`)}<strong>${palette.title}</strong>${paletteMeta(palette)}</button>`).join("") || `<p class="empty">No plates match that search. Try a colour name, hue, hex value, or plate number.</p>`;
   document.querySelectorAll(".palette-card").forEach((card) => card.addEventListener("click", (event) => {
+    const color = event.target.closest("[data-filter-color]");
+    if (color) {
+      event.preventDefault();
+      event.stopPropagation();
+      state.query = color.dataset.filterColor;
+      $("#search").value = state.query;
+      render();
+      return;
+    }
     const swatch = event.target.closest(".swatch[data-color]");
     if (swatch) {
       event.preventDefault();
@@ -31,6 +41,11 @@ const render = () => {
       return;
     }
     openPalette(Number(card.dataset.id));
+  }));
+  document.querySelectorAll("[data-filter-color]").forEach((color) => color.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    color.click();
   }));
 };
 const openPalette = (id) => {
@@ -102,6 +117,9 @@ $("#dialog-content").addEventListener("keydown", (event) => {
   copySwatch(swatch);
 });
 $("#close-dialog").addEventListener("click", () => $("#palette-dialog").close());
+$("#palette-dialog").addEventListener("click", (event) => {
+  if (event.target === $("#palette-dialog")) $("#palette-dialog").close();
+});
 $("#search").addEventListener("input", (event) => { state.query = event.target.value; render(); });
 $("#sort").addEventListener("change", (event) => { state.sort = event.target.value; render(); });
 fetch("assets/palettes.json").then((response) => response.json()).then((data) => { state.palettes = data.palettes; renderFilters(); render(); });

@@ -1,7 +1,8 @@
 .palette-meta {
   display: flex;
   align-items: center;
-  gap: .45rem;
+  gap: .3rem;
+  flex-wrap: wrap;
 }
 
 .palette-color-swatch {
@@ -13,4 +14,17 @@
   border: 1px solid #1e2d2d38;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px #fff5;
+  padding: 0;
+  cursor: pointer;
+}
+
+.palette-color-swatch:hover,
+.palette-color-swatch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  transform: scale(1.15);
+}
+
+.palette-meta > span {
+  margin-left: .15rem;
 }
