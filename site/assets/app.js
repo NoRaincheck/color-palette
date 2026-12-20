@@ -34,33 +34,47 @@ const render = () => {
 };
 const openPalette = (id) => {
   const palette = state.palettes.find((item) => item.id === id);
-  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div>`;
+  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div><p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>`;
   $("#palette-dialog").showModal();
 };
 const copySwatch = async (swatch) => {
   const color = swatch.dataset.color;
+  const status = $("#copy-status");
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(color);
+      try {
+        await navigator.clipboard.writeText(color);
+      } catch {
+        // Clipboard API can exist but reject when permission or secure context is unavailable.
+        copyWithExecCommand(color);
+      }
     } else {
-      const input = document.createElement("textarea");
-      input.value = color;
-      input.setAttribute("readonly", "");
-      input.style.position = "fixed";
-      input.style.opacity = "0";
-      document.body.append(input);
-      input.select();
-      if (!document.execCommand("copy")) throw new Error("Copy failed");
-      input.remove();
+      copyWithExecCommand(color);
     }
     swatch.classList.add("copied");
     swatch.title = `${color} copied to clipboard`;
+    if (status) status.textContent = `${color} copied to clipboard`;
     window.setTimeout(() => {
       swatch.classList.remove("copied");
       swatch.title = `${color} — click to copy ${color}`;
     }, 1200);
   } catch {
     swatch.title = `Unable to copy ${color}`;
+    if (status) status.textContent = `Unable to copy ${color}`;
+  }
+};
+const copyWithExecCommand = (color) => {
+  const input = document.createElement("textarea");
+  input.value = color;
+  input.setAttribute("readonly", "");
+  input.style.position = "fixed";
+  input.style.opacity = "0";
+  document.body.append(input);
+  input.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("Copy failed");
+  } finally {
+    input.remove();
   }
 };
 $("#dialog-content").addEventListener("click", (event) => {
