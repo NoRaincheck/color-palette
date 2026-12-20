@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const state = { palettes: [], hue: "all", query: "", sort: "id" };
+let copyStatusTimer;
 const relationships = [
   ["complementary", "Complementary", "For protagonists and strong separation."],
   ["tonal", "Tonal", "Same family, different register."],
@@ -34,7 +35,7 @@ const render = () => {
 };
 const openPalette = (id) => {
   const palette = state.palettes.find((item) => item.id === id);
-  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div><p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>`;
+  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div><p id="copy-status" class="copy-status" role="status" aria-live="polite" hidden></p>`;
   $("#palette-dialog").showModal();
 };
 const copySwatch = async (swatch) => {
@@ -53,14 +54,26 @@ const copySwatch = async (swatch) => {
     }
     swatch.classList.add("copied");
     swatch.title = `${color} copied to clipboard`;
-    if (status) status.textContent = `${color} copied to clipboard`;
+    if (status) {
+      window.clearTimeout(copyStatusTimer);
+      status.textContent = `${color} copied to clipboard`;
+      status.hidden = false;
+    }
     window.setTimeout(() => {
       swatch.classList.remove("copied");
       swatch.title = `${color} — click to copy ${color}`;
+      if (status) {
+        copyStatusTimer = window.setTimeout(() => { status.hidden = true; }, 1200);
+      }
     }, 1200);
   } catch {
     swatch.title = `Unable to copy ${color}`;
-    if (status) status.textContent = `Unable to copy ${color}`;
+    if (status) {
+      window.clearTimeout(copyStatusTimer);
+      status.textContent = `Unable to copy ${color}`;
+      status.hidden = false;
+      copyStatusTimer = window.setTimeout(() => { status.hidden = true; }, 1800);
+    }
   }
 };
 const copyWithExecCommand = (color) => {
