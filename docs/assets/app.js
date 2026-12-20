@@ -21,11 +21,20 @@ const render = () => {
   const palettes = filtered();
   $("#result-count").textContent = `${palettes.length} of ${state.palettes.length} plates`;
   $("#palette-grid").innerHTML = palettes.map((palette) => `<button class="palette-card" data-id="${palette.id}"><div class="plate">${String(palette.id).padStart(3, "0")}</div>${swatches(palette.colors, palette.names, `${palette.title} colour swatch`)}<strong>${palette.title}</strong><small class="palette-meta"><span class="palette-color-swatch" style="--swatch:${palette.colors[0]}" aria-label="Representative colour ${palette.colors[0]}" title="Representative colour ${palette.colors[0]}"></span>${palette.hue} · ${palette.count} colours</small></button>`).join("") || `<p class="empty">No plates match that search. Try a colour name, hue, or plate number.</p>`;
-  document.querySelectorAll(".palette-card").forEach((card) => card.addEventListener("click", () => openPalette(Number(card.dataset.id))));
+  document.querySelectorAll(".palette-card").forEach((card) => card.addEventListener("click", (event) => {
+    const swatch = event.target.closest(".swatch[data-color]");
+    if (swatch) {
+      event.preventDefault();
+      event.stopPropagation();
+      copySwatch(swatch);
+      return;
+    }
+    openPalette(Number(card.dataset.id));
+  }));
 };
 const openPalette = (id) => {
   const palette = state.palettes.find((item) => item.id === id);
-  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div><a class="source-link" href="${palette.source}" target="_blank" rel="noreferrer">View source plate ↗</a>`;
+  $("#dialog-content").innerHTML = `<p class="kicker">PLATE ${String(palette.id).padStart(3, "0")}</p><h2>${palette.title}</h2><p class="dialog-intro">${palette.names.join(" · ")}</p><div class="original">${swatches(palette.colors, palette.names)}</div><div class="relationship-grid">${relationships.map(([key, title, description]) => `<article><h3>${title}</h3><p>${description}</p>${swatches(palette.relationships[key])}</article>`).join("")}</div>`;
   $("#palette-dialog").showModal();
 };
 const copySwatch = async (swatch) => {
